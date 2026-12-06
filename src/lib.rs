@@ -1,0 +1,12 @@
+//! Plumbing shared by the hypertr0phy database APIs: SQLite tuning, logging,
+//! locale negotiation, response caching, forward-auth and the JSON error
+//! envelope.
+
+pub mod auth;
+pub mod cache;
+pub mod database;
+pub mod error;
+pub mod extract;
+pub mod locale;
+pub mod logging;
+pub mod utils;
