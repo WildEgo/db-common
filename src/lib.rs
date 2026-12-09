@@ -6,6 +6,7 @@ pub mod auth;
 pub mod cache;
 pub mod database;
 pub mod error;
+pub mod i18n;
 pub mod extract;
 pub mod locale;
 pub mod logging;

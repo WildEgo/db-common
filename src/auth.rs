@@ -1,8 +1,8 @@
 //! Forward-auth guard for mutating endpoints.
 //!
-//! The APIs sit behind a reverse proxy that authenticates the user (Traefik,
-//! Caddy, nginx with `auth_request`, Authelia, ...) and forwards the result as
-//! `Remote-User` / `Remote-Groups` headers. Every create, update and delete
+//! The APIs sit behind a reverse proxy that authenticates the user (Caddy with
+//! caddy-security, Traefik, nginx with `auth_request`, ...) and forwards the
+//! result as `Remote-User` / `Remote-Groups` headers. Every create, update and delete
 //! request must come from a user in the configured admin group; reads stay
 //! open.
 //!
