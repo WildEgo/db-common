@@ -202,6 +202,31 @@ impl From<sea_orm::DbErr> for ApiError {
     }
 }
 
+/// Failure modes of a create, update or delete operation. Services map these
+/// onto `400`, `404` and `409` responses through the [`ApiError`] conversion.
+#[derive(Debug, thiserror::Error)]
+pub enum MutationError {
+    #[error("{0}")]
+    NotFound(String),
+    #[error("{0}")]
+    Invalid(String),
+    #[error("{0}")]
+    Conflict(String),
+    #[error(transparent)]
+    Db(#[from] sea_orm::DbErr),
+}
+
+impl From<MutationError> for ApiError {
+    fn from(err: MutationError) -> Self {
+        match err {
+            MutationError::NotFound(msg) => ApiError::not_found().with_detail(msg),
+            MutationError::Invalid(msg) => ApiError::bad_request().with_detail(msg),
+            MutationError::Conflict(msg) => ApiError::conflict().with_detail(msg),
+            MutationError::Db(err) => err.into(),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

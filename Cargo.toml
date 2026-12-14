@@ -16,8 +16,10 @@ sea-orm = { version = "2", features = [
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
-tokio = { version = "1", features = ["rt"] }
+tokio = { version = "1", features = ["rt", "net"] }
 
 tracing = "0.1"
+thiserror = "2"
+tower-http = { version = "0.6", features = ["trace"] }
 utoipa = "5"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }

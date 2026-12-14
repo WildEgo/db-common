@@ -35,9 +35,7 @@ impl LocalizedText {
     /// locales, and a list may not repeat a locale.
     pub fn resolve_all(&self, request_locale: &str) -> Result<Vec<(String, &str)>, String> {
         match self {
-            LocalizedText::Plain(text) => {
-                Ok(vec![(request_locale.to_string(), text.as_str())])
-            }
+            LocalizedText::Plain(text) => Ok(vec![(request_locale.to_string(), text.as_str())]),
             LocalizedText::Keyed(keyed) => Ok(vec![resolve_one(keyed)?]),
             LocalizedText::Many(items) => {
                 if items.is_empty() {
@@ -98,10 +96,7 @@ mod tests {
         let resolved = value.resolve_all("en").unwrap();
         assert_eq!(
             resolved,
-            vec![
-                ("pt".to_string(), "Supino"),
-                ("es".to_string(), "Press"),
-            ]
+            vec![("pt".to_string(), "Supino"), ("es".to_string(), "Press"),]
         );
     }
 

@@ -5,10 +5,7 @@
 //! repeat requests can be answered with `304 Not Modified` by clients and
 //! proxies instead of touching the database again.
 
-use std::collections::hash_map::DefaultHasher;
-use std::future::Future;
-use std::hash::{Hash, Hasher};
-use std::pin::Pin;
+use std::{future::Future, pin::Pin};
 
 use axum::{
     body::{Body, to_bytes},
@@ -92,6 +89,18 @@ pub fn cache_headers(
 
             let (mut parts, body) = response.into_parts();
 
+            // A body that is already known to be too large is passed through
+            // untouched instead of being buffered and replaced with an error.
+            if parts
+                .headers
+                .get(header::CONTENT_LENGTH)
+                .and_then(|value| value.to_str().ok())
+                .and_then(|value| value.parse::<usize>().ok())
+                .is_some_and(|length| length > MAX_BODY_BYTES)
+            {
+                return Response::from_parts(parts, body);
+            }
+
             let Ok(bytes) = to_bytes(body, MAX_BODY_BYTES).await else {
                 parts.status = StatusCode::INTERNAL_SERVER_ERROR;
                 return Response::from_parts(parts, Body::from("response too large to cache"));
@@ -110,9 +119,21 @@ pub fn cache_headers(
             {
                 parts.headers.insert(header::CACHE_CONTROL, cache_control);
             }
-            parts
+            let varies_on_language = parts
                 .headers
-                .append(header::VARY, HeaderValue::from_static("Accept-Language"));
+                .get_all(header::VARY)
+                .iter()
+                .filter_map(|value| value.to_str().ok())
+                .any(|value| {
+                    value
+                        .split(',')
+                        .any(|field| field.trim().eq_ignore_ascii_case("accept-language"))
+                });
+            if !varies_on_language {
+                parts
+                    .headers
+                    .append(header::VARY, HeaderValue::from_static("Accept-Language"));
+            }
 
             if is_fresh(if_none_match.as_ref(), &etag) {
                 parts.status = StatusCode::NOT_MODIFIED;
@@ -144,10 +165,16 @@ fn is_fresh(if_none_match: Option<&HeaderValue>, etag: &str) -> bool {
     })
 }
 
+/// FNV-1a: fast and, unlike `DefaultHasher`, guaranteed to produce the same
+/// ETag across processes and Rust versions, so validators stay stable across
+/// deploys and toolchain upgrades.
 fn hash(bytes: &[u8]) -> u64 {
-    let mut hasher = DefaultHasher::new();
-    bytes.hash(&mut hasher);
-    hasher.finish()
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    for &byte in bytes {
+        hash ^= u64::from(byte);
+        hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    hash
 }
 
 #[cfg(test)]

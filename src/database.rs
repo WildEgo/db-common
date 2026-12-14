@@ -13,8 +13,16 @@ use tracing::info;
 const CACHE_SIZE_KIB: &str = "-65536";
 
 /// Address space mapped for the database file (256 MiB); reads go through the
-/// mapping instead of `read()` syscalls.
+/// mapping instead of `read()` syscalls. Kept small on 32-bit targets, where
+/// the mapping is multiplied by the pool size inside a ~3 GiB address space.
+#[cfg(not(target_pointer_width = "32"))]
 const MMAP_SIZE_BYTES: &str = "268435456";
+#[cfg(target_pointer_width = "32")]
+const MMAP_SIZE_BYTES: &str = "67108864";
+
+/// Upper bound for the WAL file, so a long write burst cannot grow it without
+/// limit before the next checkpoint truncates it.
+const JOURNAL_SIZE_LIMIT_BYTES: &str = "67108864";
 
 /// Connection options with WAL, tuned caches and a bounded pool. Each API adds
 /// its own schema bootstrap on top of the returned connection.
@@ -37,11 +45,23 @@ pub fn sqlite_options(database_url: &str) -> ConnectOptions {
                 .pragma("cache_size", CACHE_SIZE_KIB)
                 .pragma("mmap_size", MMAP_SIZE_BYTES)
                 .pragma("temp_store", "MEMORY")
+                .pragma("journal_size_limit", JOURNAL_SIZE_LIMIT_BYTES)
+                .pragma("wal_autocheckpoint", "1000")
                 // Refresh the planner's statistics when the pool closes.
                 .optimize_on_close(true, Some(400))
         });
 
     options
+}
+
+/// Runs [`analyze_if_needed`] on a background task, so a first boot that has to
+/// analyse a large database does not delay the server becoming ready.
+pub fn spawn_analyze_if_needed(db: DatabaseConnection) {
+    tokio::spawn(async move {
+        if let Err(err) = analyze_if_needed(&db).await {
+            tracing::warn!(error = %err, "query planner analysis failed");
+        }
+    });
 }
 
 /// The query planner works without statistics, but picks its indexes poorly.
