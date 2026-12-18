@@ -26,7 +26,7 @@ pub struct HealthResponse {
 
 /// Liveness probe that also proves the database answers a query.
 pub async fn database_health(db: &DatabaseConnection) -> Response {
-    let statement = Statement::from_string(DatabaseBackend::Sqlite, "SELECT 1".to_owned());
+    let statement = Statement::from_string(DatabaseBackend::Postgres, "SELECT 1".to_owned());
 
     match db.query_one_raw(statement).await {
         Ok(_) => (

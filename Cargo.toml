@@ -3,13 +3,13 @@ name = "db-common"
 version = "0.1.0"
 edition = "2024"
 license = "PolyForm-Noncommercial-1.0.0"
-description = "Shared HTTP, SQLite and localization plumbing for the hypertr0phy database APIs."
+description = "Shared HTTP, PostgreSQL and localization plumbing for the hypertr0phy database APIs."
 
 [dependencies]
 axum = { version = "0.8.9", features = ["http2"] }
 
 sea-orm = { version = "2", features = [
-    "sqlx-sqlite",
+    "sqlx-postgres",
     "runtime-tokio-rustls",
 ] }
 

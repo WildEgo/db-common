@@ -4,28 +4,28 @@ use std::collections::HashMap;
 
 use crate::locale::SUPPORTED;
 
-/// Builds an FTS5 `MATCH` expression from free-form user input.
+/// Builds a PostgreSQL `to_tsquery` expression from free-form user input.
 ///
-/// Input is split into alphanumeric terms, so FTS5 operators typed by the user
-/// are treated as plain text. Every term is matched as a token prefix, which
-/// keeps search-as-you-type working ("yog lig" matches "Yogurt Light").
+/// Input is split into alphanumeric terms, so tsquery operators typed by the
+/// user are treated as plain text. Every term is matched as a token prefix,
+/// which keeps search-as-you-type working ("yog lig" matches "Yogurt Light").
 /// Returns `None` when the input contains nothing searchable.
 pub fn fts_query(raw: &str) -> Option<String> {
     let terms: Vec<String> = raw
         .split(|c: char| !c.is_alphanumeric())
         .filter(|term| !term.is_empty())
         .take(8)
-        .map(|term| format!("\"{term}\"*"))
+        .map(|term| format!("{term}:*"))
         .collect();
 
     if terms.is_empty() {
         return None;
     }
 
-    Some(terms.join(" AND "))
+    Some(terms.join(" & "))
 }
 
-/// Sanitizes a string for a SQLite `LIKE` query (`%` and `_` escaped).
+/// Sanitizes a string for a SQL `LIKE` / `ILIKE` query (`%` and `_` escaped).
 pub fn escape_like(raw: &str) -> String {
     raw.replace('\\', "\\\\")
         .replace('%', "\\%")

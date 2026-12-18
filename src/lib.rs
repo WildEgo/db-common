@@ -1,4 +1,4 @@
-//! Plumbing shared by the hypertr0phy database APIs: SQLite tuning, logging,
+//! Plumbing shared by the hypertr0phy database APIs: PostgreSQL pooling, logging,
 //! locale negotiation, response caching, forward-auth and the JSON error
 //! envelope.
 
